@@ -9,6 +9,16 @@ Aplikasi pencatatan uang persediaan berbasis Node.js, Express, dan Turso.
 3. Jalankan `npm.cmd start`.
 4. Buka `http://localhost:3000`.
 
+## Login administrator
+
+Konfigurasi autentikasi memakai variabel berikut:
+
+- `ADMIN_USERNAME`: username administrator.
+- `ADMIN_PASSWORD_HASH`: password dalam format hash bcrypt, bukan password plaintext.
+- `SESSION_SECRET`: secret acak untuk menandatangani session cookie.
+
+Tekan **Login Admin** pada halaman utama untuk mengakses tambah, edit, hapus, dan audit log.
+
 ## Impor CSV awal
 
 CSV sumber diharapkan mengikuti format ekspor Google Sheets lama dengan dua baris judul sebelum header.

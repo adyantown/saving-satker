@@ -1,6 +1,9 @@
 require('dotenv').config();
 const path = require('node:path');
+const crypto = require('node:crypto');
 const express = require('express');
+const session = require('express-session');
+const bcrypt = require('bcryptjs');
 const db = require('./db');
 
 const app = express();
@@ -8,6 +11,91 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+
+if (!process.env.SESSION_SECRET || !process.env.ADMIN_USERNAME || !process.env.ADMIN_PASSWORD_HASH) {
+  throw new Error('Konfigurasi admin belum lengkap: butuh SESSION_SECRET, ADMIN_USERNAME, dan ADMIN_PASSWORD_HASH');
+}
+
+app.set('trust proxy', 1);
+app.use(session({
+  name: 'saving_satker.sid',
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    maxAge: 8 * 60 * 60 * 1000
+  }
+}));
+
+function requireAdmin(req, res, next) {
+  if (!req.session?.isAdmin) {
+    return res.status(401).json({ error: 'Perlu login administrator' });
+  }
+  next();
+}
+
+function requireCsrf(req, res, next) {
+  const submittedToken = req.get('X-CSRF-Token');
+  if (!req.session?.csrfToken || !submittedToken ||
+      req.session.csrfToken.length !== submittedToken.length ||
+      !crypto.timingSafeEqual(Buffer.from(req.session.csrfToken), Buffer.from(submittedToken))) {
+    return res.status(403).json({ error: 'Token keamanan tidak valid' });
+  }
+  next();
+}
+
+app.get('/api/auth/csrf', (req, res) => {
+  if (!req.session.csrfToken) {
+    req.session.csrfToken = crypto.randomBytes(32).toString('hex');
+  }
+  res.json({ csrfToken: req.session.csrfToken });
+});
+
+app.get('/api/auth/me', (req, res) => {
+  res.json({
+    isAdmin: Boolean(req.session?.isAdmin),
+    username: req.session?.isAdmin ? process.env.ADMIN_USERNAME : null
+  });
+});
+
+app.post('/api/auth/login', requireCsrf, async (req, res, next) => {
+  try {
+    const username = String(req.body?.username ?? '').trim();
+    const password = String(req.body?.password ?? '');
+    const validUsername = username.length === process.env.ADMIN_USERNAME.length &&
+      crypto.timingSafeEqual(Buffer.from(username), Buffer.from(process.env.ADMIN_USERNAME));
+    const validPassword = await bcrypt.compare(password, process.env.ADMIN_PASSWORD_HASH);
+
+    if (!validUsername || !validPassword) {
+      return res.status(401).json({ error: 'Username atau password salah' });
+    }
+
+    req.session.regenerate(error => {
+      if (error) return next(error);
+      req.session.isAdmin = true;
+      req.session.username = process.env.ADMIN_USERNAME;
+      req.session.csrfToken = crypto.randomBytes(32).toString('hex');
+      res.json({
+        isAdmin: true,
+        username: process.env.ADMIN_USERNAME,
+        csrfToken: req.session.csrfToken
+      });
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/auth/logout', requireCsrf, (req, res, next) => {
+  req.session.destroy(error => {
+    if (error) return next(error);
+    res.clearCookie('saving_satker.sid');
+    res.json({ isAdmin: false });
+  });
+});
 
 const VALID_TYPES = new Set(['Saldo Awal', 'Uang Masuk', 'Uang Keluar']);
 
@@ -138,7 +226,7 @@ app.get('/api/transactions', async (_req, res, next) => {
   }
 });
 
-app.post('/api/transactions', async (req, res, next) => {
+app.post('/api/transactions', requireAdmin, requireCsrf, async (req, res, next) => {
   try {
     const data = validateTransaction(req.body);
     const result = await db.execute({
@@ -154,7 +242,7 @@ app.post('/api/transactions', async (req, res, next) => {
   }
 });
 
-app.put('/api/transactions/:id', async (req, res, next) => {
+app.put('/api/transactions/:id', requireAdmin, requireCsrf, async (req, res, next) => {
   try {
     const id = Number.parseInt(req.params.id, 10);
     if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID transaksi tidak valid' });
@@ -198,7 +286,7 @@ app.put('/api/transactions/:id', async (req, res, next) => {
   }
 });
 
-app.delete('/api/transactions/:id', async (req, res, next) => {
+app.delete('/api/transactions/:id', requireAdmin, requireCsrf, async (req, res, next) => {
   try {
     const id = Number.parseInt(req.params.id, 10);
     if (!Number.isInteger(id)) return res.status(400).json({ error: 'ID transaksi tidak valid' });
@@ -227,7 +315,7 @@ app.delete('/api/transactions/:id', async (req, res, next) => {
   }
 });
 
-app.get('/api/audit-logs', async (_req, res, next) => {
+app.get('/api/audit-logs', requireAdmin, async (_req, res, next) => {
   try {
     const result = await db.execute(`
       SELECT id, transaction_id, aksi, detail_perubahan, waktu

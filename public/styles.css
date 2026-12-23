@@ -25,6 +25,7 @@ body {
   gap: 16px;
 }
 .topbar { margin-bottom: 22px; }
+.auth-actions { display: flex; gap: 8px; }
 h1, h2, p { margin-top: 0; }
 h1 { margin-bottom: 0; font-size: 28px; }
 .eyebrow { margin-bottom: 5px; color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }

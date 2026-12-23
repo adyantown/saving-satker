@@ -1,8 +1,9 @@
-const state = { transactions: [] };
+const state = { transactions: [], isAdmin: false, csrfToken: '' };
 const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
 const rows = document.querySelector('#transactionRows');
 const transactionDialog = document.querySelector('#transactionDialog');
 const auditDialog = document.querySelector('#auditDialog');
+const loginDialog = document.querySelector('#loginDialog');
 
 function showToast(message) {
   const toast = document.querySelector('#toast');
@@ -20,7 +21,10 @@ async function copyText(value) {
 async function api(url, options = {}) {
   const response = await fetch(url, {
     ...options,
-    headers: options.body ? { 'Content-Type': 'application/json' } : undefined
+    headers: {
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(state.csrfToken ? { 'X-CSRF-Token': state.csrfToken } : {})
+    }
   });
   if (!response.ok) {
     const result = await response.json().catch(() => ({}));
@@ -62,10 +66,10 @@ async function loadTransactions() {
       <td class="right copyable" data-copy="${transaction.nominal_keluar}">${rupiah.format(transaction.nominal_keluar)}</td>
       <td class="right copyable" data-copy="${transaction.sisa_saldo}">${rupiah.format(transaction.sisa_saldo)}</td>
       <td>${lampiran}</td>
-      <td>
+      ${state.isAdmin ? `<td>
         <button class="action-button" type="button" data-edit="${transaction.id}">Edit</button>
         <button class="action-button delete" type="button" data-delete="${transaction.id}">Hapus</button>
-      </td>
+      </td>` : ''}
     </tr>`;
   }).join('');
 }
@@ -181,4 +185,60 @@ document.querySelectorAll('[data-close]').forEach(button => {
   button.addEventListener('click', () => document.querySelector(`#${button.dataset.close}`).close());
 });
 
-loadTransactions().catch(error => showToast(error.message));
+function applyAdminUi() {
+  document.querySelectorAll('.admin-only').forEach(element => {
+    element.classList.toggle('hidden', !state.isAdmin);
+  });
+  document.querySelector('#openLogin').classList.toggle('hidden', state.isAdmin);
+  document.querySelector('#openLogin').textContent = state.isAdmin ? '' : 'Login Admin';
+  document.querySelectorAll('th.admin-only').forEach(element => {
+    element.classList.toggle('hidden', !state.isAdmin);
+  });
+  loadTransactions().catch(error => showToast(error.message));
+}
+
+async function initializeAuth() {
+  const csrf = await api('/api/auth/csrf');
+  state.csrfToken = csrf.csrfToken;
+  const auth = await api('/api/auth/me');
+  state.isAdmin = auth.isAdmin;
+  applyAdminUi();
+}
+
+document.querySelector('#openLogin').addEventListener('click', () => {
+  document.querySelector('#loginForm').reset();
+  loginDialog.showModal();
+});
+
+document.querySelector('#loginForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  try {
+    const auth = await api('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: document.querySelector('#adminUsername').value,
+        password: document.querySelector('#adminPassword').value
+      })
+    });
+    state.isAdmin = auth.isAdmin;
+    state.csrfToken = auth.csrfToken;
+    loginDialog.close();
+    showToast('Login administrator berhasil');
+    applyAdminUi();
+  } catch (error) {
+    showToast(error.message);
+  }
+});
+
+document.querySelector('#logout').addEventListener('click', async () => {
+  try {
+    await api('/api/auth/logout', { method: 'POST' });
+    state.isAdmin = false;
+    showToast('Berhasil logout');
+    applyAdminUi();
+  } catch (error) {
+    showToast(error.message);
+  }
+});
+
+initializeAuth().catch(error => showToast(error.message));

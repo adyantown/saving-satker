@@ -13,7 +13,11 @@
           <p class="eyebrow">Pencatatan Uang Persediaan</p>
           <h1>Saving Satker</h1>
         </div>
-        <button class="button secondary" id="openAudit" type="button">Riwayat Perubahan</button>
+        <div class="auth-actions">
+          <button class="button secondary admin-only hidden" id="openAudit" type="button">Riwayat Perubahan</button>
+          <button class="button secondary" id="openLogin" type="button">Login Admin</button>
+          <button class="button secondary admin-only hidden" id="logout" type="button">Logout</button>
+        </div>
       </header>
 
       <section class="summary-grid" aria-label="Ringkasan saldo">
@@ -37,7 +41,7 @@
             <p class="eyebrow">Transaksi</p>
             <h2>Riwayat Keuangan</h2>
           </div>
-          <button class="button" id="openForm" type="button">+ Tambah Transaksi</button>
+          <button class="button admin-only hidden" id="openForm" type="button">+ Tambah Transaksi</button>
         </div>
         <div class="table-wrap">
           <table>
@@ -50,7 +54,7 @@
                 <th class="right">Nominal Keluar</th>
                 <th class="right">Sisa Saldo</th>
                 <th>Lampiran</th>
-                <th>Aksi</th>
+                <th class="admin-only hidden">Aksi</th>
               </tr>
             </thead>
             <tbody id="transactionRows"></tbody>
@@ -104,6 +108,25 @@
         <button class="icon-button" type="button" data-close="auditDialog" aria-label="Tutup">&times;</button>
       </div>
       <div id="auditLogs" class="audit-list"></div>
+    </dialog>
+
+    <dialog id="loginDialog">
+      <form id="loginForm">
+        <div class="dialog-header">
+          <h2>Login Administrator</h2>
+          <button class="icon-button" type="button" data-close="loginDialog" aria-label="Tutup">&times;</button>
+        </div>
+        <label>Username
+          <input type="text" id="adminUsername" autocomplete="username" required>
+        </label>
+        <label>Password
+          <input type="password" id="adminPassword" autocomplete="current-password" required>
+        </label>
+        <div class="dialog-actions">
+          <button class="button secondary" type="button" data-close="loginDialog">Batal</button>
+          <button class="button" type="submit">Login</button>
+        </div>
+      </form>
     </dialog>
 
     <div id="toast" class="toast" role="status"></div>
