@@ -1,0 +1,19 @@
+{
+  "name": "saving-satker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplikasi pencatatan uang persediaan berbasis Node.js dan Turso",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "import:csv": "node import_csv.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.15.15",
+    "csv-parser": "^3.2.0",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0"
+  }
+}

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saving Satker</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="container">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Pencatatan Uang Persediaan</p>
+          <h1>Saving Satker</h1>
+        </div>
+        <button class="button secondary" id="openAudit" type="button">Riwayat Perubahan</button>
+      </header>
+
+      <section class="summary-grid" aria-label="Ringkasan saldo">
+        <article class="summary-card primary">
+          <span>Sisa Saldo Terkini</span>
+          <strong id="currentBalance">Rp0</strong>
+        </article>
+        <article class="summary-card">
+          <span>Total Uang Masuk</span>
+          <strong class="income" id="totalIncome">Rp0</strong>
+        </article>
+        <article class="summary-card">
+          <span>Total Uang Keluar</span>
+          <strong class="outcome" id="totalOutcome">Rp0</strong>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">Transaksi</p>
+            <h2>Riwayat Keuangan</h2>
+          </div>
+          <button class="button" id="openForm" type="button">+ Tambah Transaksi</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Jenis</th>
+                <th>Uraian</th>
+                <th class="right">Nominal Masuk</th>
+                <th class="right">Nominal Keluar</th>
+                <th class="right">Sisa Saldo</th>
+                <th>Lampiran</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="transactionRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="transactionDialog">
+      <form id="transactionForm">
+        <div class="dialog-header">
+          <h2 id="formTitle">Tambah Transaksi</h2>
+          <button class="icon-button" type="button" data-close="transactionDialog" aria-label="Tutup">&times;</button>
+        </div>
+        <input type="hidden" id="transactionId">
+        <label>Tanggal
+          <input type="date" id="tanggal" required>
+        </label>
+        <label>Jenis Transaksi
+          <select id="jenisTransaksi" required>
+            <option value="">Pilih jenis</option>
+            <option value="Saldo Awal">Saldo Awal</option>
+            <option value="Uang Masuk">Uang Masuk</option>
+            <option value="Uang Keluar">Uang Keluar</option>
+          </select>
+        </label>
+        <label>Uraian / Keperluan
+          <textarea id="uraian" rows="3" required></textarea>
+        </label>
+        <div class="nominal-grid">
+          <label id="masukField">Nominal Masuk (Rp)
+            <input type="number" id="nominalMasuk" min="0" step="1" value="0">
+          </label>
+          <label id="keluarField">Nominal Keluar (Rp)
+            <input type="number" id="nominalKeluar" min="0" step="1" value="0">
+          </label>
+        </div>
+        <label>Lampiran (nama file atau URL)
+          <input type="text" id="lampiranUrl">
+        </label>
+        <div class="dialog-actions">
+          <button class="button secondary" type="button" data-close="transactionDialog">Batal</button>
+          <button class="button" type="submit">Simpan</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="auditDialog">
+      <div class="dialog-header">
+        <h2>Riwayat Perubahan</h2>
+        <button class="icon-button" type="button" data-close="auditDialog" aria-label="Tutup">&times;</button>
+      </div>
+      <div id="auditLogs" class="audit-list"></div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status"></div>
+    <script src="/app.js"></script>
+  </body>
+</html>
